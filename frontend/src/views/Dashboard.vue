@@ -155,7 +155,7 @@
                         style="width: 100%"
                         height="300"
                     >
-                        <el-table-column prop="date" label="日期" width="100">
+                        <el-table-column prop="date" label="日期" width="200">
                             <template #default="scope">
                                 {{ formatDate(scope.row.transaction_date) }}
                                 <!-- {{ scope.row.date }} -->
@@ -440,6 +440,70 @@ const initTrendChart = () => {
     trendChart.setOption(option)
 }
 
+// 更新图表
+const updateTrendChart = (data) => {
+    if (!data) {
+        console.warn('趋势图表未初始化')
+        return
+    }
+
+    const option = {
+        tooltip: {
+            trigger: 'axis',
+            // formatter: '{b}<br/>{a0}: ¥{c0}<br/>{a1}: ¥{c1}'
+            formatter: function (params) {
+                let result = params[0].name + '<br/>'
+                params.forEach((param) => {
+                    result += `${param.seriesName}: ¥${formatCurrency(
+                        param.value
+                    )}<br/>`
+                })
+                return result
+            }
+        },
+        legend: {
+            data: ['收入', '支出']
+        },
+        grid: {
+            left: '3%',
+            right: '4%',
+            bottom: '3%',
+            containLabel: true
+        },
+        xAxis: {
+            type: 'category',
+            boundaryGap: false,
+            data: data.period_labels || []
+        },
+        yAxis: {
+            type: 'value',
+            axisLabel: {
+                formatter: '¥{value}'
+            }
+        },
+        series: [
+            {
+                name: '收入',
+                type: 'line',
+                smooth: true,
+                data: data.income_series || [],
+                itemStyle: { color: '#67C23A' },
+                lineStyle: { color: '#67C23A' }
+            },
+            {
+                name: '支出',
+                type: 'line',
+                smooth: true,
+                data: data.expense_series || [],
+                itemStyle: { color: '#F56C6C' },
+                lineStyle: { color: '#F56C6C' }
+            }
+        ]
+    }
+
+    trendChart.setOption(option)
+}
+
 const initCategoryChart = () => {
     const chartDom = document.getElementById('category-chart')
     if (!chartDom) return
@@ -511,6 +575,86 @@ const initCategoryChart = () => {
                     '#3ba272',
                     '#FFA07A',
                     '#FFFFE0'
+                ]
+            }
+        ]
+    }
+
+    categoryChart.setOption(option)
+}
+
+const updateCategoryChart = (data) => {
+    if (!data) {
+        console.warn('饼图未初始化')
+        return
+    }
+
+    console.log(data.categories)
+    console.log(data.amounts)
+    console.log(data.counts)
+
+    const option = {
+        tooltip: {
+            trigger: 'item',
+            // formatter: '{a} <br/>{b}: ¥{c} ({d}%)'
+            formatter: function (params) {
+                const value = params.value || 0
+                const percent = params.percent || 0
+                return `${params.name}<br/>金额：￥${formatCurrency(
+                    value
+                )}（${percent.toFixed(2)}%）`
+            }
+        },
+        legend: {
+            orient: 'vertical',
+            right: 10,
+            top: 'center',
+            type: 'scroll',
+            data: data.categories || []
+        },
+        series: [
+            {
+                name: '支出类别',
+                type: 'pie',
+                radius: ['40%', '70%'],
+                center: ['35%', '50%'],
+                avoidLabelOverlap: false,
+                itemStyle: {
+                    borderRadius: 10,
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                label: {
+                    show: false,
+                    position: 'center'
+                },
+                emphasis: {
+                    label: {
+                        show: true,
+                        fontSize: '16',
+                        fontWeight: 'bold'
+                    }
+                },
+                labelLine: {
+                    show: false
+                },
+                data: (data.categories || []).map((category, index) => ({
+                    name: category,
+                    value: data.amounts?.[index] || 0
+                })),
+                color: [
+                    '#5470c6',
+                    '#91cc75',
+                    '#fac858',
+                    '#ee6666',
+                    '#73c0de',
+                    '#3ba272',
+                    '#FFA07A',
+                    '#FFFFE0',
+                    '#9A32CD',
+                    '#FF4500',
+                    '#7CFC00',
+                    '#FFD700'
                 ]
             }
         ]

@@ -43,7 +43,7 @@ async def get_chart_trend_data(
             elif group_by == "week":
                 start_date = end_date - timedelta(weeks=12)
             else:  # month
-                start_date = end_date - timedelta(days=365*3)
+                start_date = end_date - timedelta(days=365*2)
 
         # 根据分组方式构建查询
         if group_by == "day":
@@ -141,9 +141,9 @@ async def get_chart_trend_data(
         logger.info(group_by)
 
         return {
-            "period_labels": period_labels,
-            "income_series": income_series,
-            "expense_series": expense_series,
+            "period_labels": period_labels,  # 时间标签数组
+            "income_series": income_series,  # 收入数据数组
+            "expense_series": expense_series,# 支出数据数组
             "start_date": start_date,
             "end_date": end_date,
             "group_by": group_by
@@ -166,12 +166,16 @@ async def get_chart_category_data(
     """
     获取分类图表数据（用于饼图/柱状图）
     """
+    logger.info(start_date)
+    logger.info(end_date)
+    logger.info(transaction_type)
+    logger.info(limit)
     try:
         # 设置默认日期范围
         if not end_date:
             end_date = date.today()
         if not start_date:
-            start_date = end_date - timedelta(days=30)
+            start_date = end_date - timedelta(days=365*2)
 
         # 按类别分组统计
         category_data = db.query(
@@ -200,6 +204,15 @@ async def get_chart_category_data(
                 categories.append(item.category)
                 amounts.append(float(item.total_amount))
                 counts.append(item.transaction_count)
+
+        logger.info(categories)  # 类别名称数组
+        logger.info(amounts)     # 各类别金额数组
+        logger.info(counts)      # 各类别金额数组
+        logger.info(sum(amounts) if amounts else 0.0)
+        logger.info(sum(counts) if counts else 0)
+        logger.info(transaction_type.value)
+        logger.info(start_date)
+        logger.info(end_date)
 
         return {
             "categories": categories,

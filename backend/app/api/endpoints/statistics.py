@@ -34,12 +34,15 @@ async def get_statistics(
 
     可以按日期范围筛选，如果不提供日期范围，默认返回最近30天的数据
     """
+    logger.info(start_date)
+    logger.info(end_date)
+    logger.info(user_id)
     try:
         # 设置默认日期范围（最近30天）
         if not end_date:
             end_date = date.today()
         if not start_date:
-            start_date = end_date - timedelta(days=30)
+            start_date = end_date - timedelta(days=356)
 
         # 确保开始日期不晚于结束日期
         if start_date > end_date:
@@ -95,6 +98,15 @@ async def get_statistics(
             and_(*filters)
         ).scalar() or 0
 
+        logger.info(total_income)
+        logger.info(total_expense)
+        logger.info(current_balance)
+        logger.info(month_income)
+        logger.info(month_expense)
+        logger.info(current_balance)
+        logger.info(transaction_count)
+        logger.info(start_date)
+        logger.info(end_date)
         return StatisticsResponse(
             total_income=total_income,
             total_expense=total_expense,
