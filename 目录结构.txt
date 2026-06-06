@@ -1,0 +1,40 @@
+cashflow-system/
+├── docker-compose.yml          # 服务编排主文件
+├── .env                        # 环境变量配置
+├── backend/                    # 后端服务
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── app/
+│   │   ├── main.py
+│   │   └── ...
+│   └── ...
+├── frontend/                   # 前端服务
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── src/
+│   └── ...
+└── init-scripts/              # 数据库初始化脚本（可选）
+    └── init.sql
+
+
+流水管理系统/
+├── docker-compose.yml          # 服务编排主文件
+├── .env                        # 环境变量配置
+├── backend/                    # 后端服务
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── app/
+├── frontend/                   # 前端服务
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── src/
+└── init-scripts/              # 数据库初始化脚本（可选）
+    └── init.sql
+	
+├── src/
+│   ├── App.vue
+│   ├── main.js
+│   ├── router
+│   │   ├── index.js
+│   ├── view
+│   │   ├── test.vue

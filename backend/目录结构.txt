@@ -1,0 +1,33 @@
+├── __init__.py
+├── main.py                # FastAPI应用主入口
+├── log.py                 # 日志模块                                    1
+├── database.py            # 数据库连接与引擎配置                         1
+├── models.py              # SQLAlchemy数据模型定义（对应数据库表）        1
+├── api/                   # API路由模块
+│   ├── __init__.py
+│   ├── api.py             # API 路由汇总模块
+│   ├── endpoints/         # 各个端点（路由）的实现                    1
+│   │   ├── __init__.py
+│   │   ├── statistics.py  # 统计数据端点
+│   │   ├── transactions.py# 交易记录端点
+│   │   ├── upload.py      # 文件上传端点
+│   │   └── charts.py      # 图表数据端点
+│   │   └── health.py      # 健康检查端点
+│   └── dependencies.py    # 依赖注入（如获取数据库会话）
+├── core/                  # 核心配置
+│   ├── __init__.py
+│   ├── config.py          # 从环境变量加载配置                         1
+│   └── security.py        # 安全相关（如密码哈希，第一版可简略）
+├── schemas/               # Pydantic模型定义（用于API请求/响应验证）    1
+│   ├── __init__.py
+│   ├── statistics.py  
+│   ├── transactions.py  
+│   ├── upload.py  
+│   ├── charts.py  
+│   └── health.py  
+├── services/              # 业务逻辑层                                 1
+│   ├── __init__.py
+│   ├── excel_parser.py    # Excel解析核心逻辑
+│   └── statistics.py      # 统计计算逻辑
+├── crud.py/                  # 数据库增删改查（CRUD）操作函数           1
+└── worker.py              # Celery异步任务定义（用于后台解析Excel）

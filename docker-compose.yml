@@ -1,0 +1,149 @@
+version: '3.8'
+
+services:
+  # MySQL 数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: cashflow-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: 125675
+      MYSQL_DATABASE: cashflow_db
+      MYSQL_USER: shangye
+      MYSQL_PASSWORD: 125675
+    command: 
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "${MYSQL_PORT}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - cashflow-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Redis 缓存服务
+  redis:
+    image: redis:7-alpine
+    container_name: cashflow-redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    ports:
+      - "${REDIS_PORT}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - cashflow-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      timeout: 10s
+      retries: 5
+
+  # 后端 FastAPI 服务
+  backend:
+    build: ./backend
+    container_name: cashflow-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=mysql+pymysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_DATABASE}
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+    ports:
+      - "${BACKEND_PORT}:8000"
+    volumes:
+      - ./backend:/app  # 代码热重载
+    networks:
+      - cashflow-network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # # 前端 Vue.js 服务（开发模式）
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile  # 使用开发版 Dockerfile
+  #   container_name: cashflow-frontend
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - backend
+  #   ports:
+  #     - "${FRONTEND_PORT}:8080"
+  #   volumes:
+  #     - ./frontend:/app
+  #     - /app/node_modules  # 避免覆盖容器内的 node_modules
+  #   networks:
+  #     - cashflow-network
+  #   stdin_open: true
+  #   tty: true
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        - VUE_APP_API_URL=http://localhost:8000
+        - VUE_APP_UPLOAD_URL=http://localhost:8000/api/upload
+    container_name: cashflow-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT}:8080"
+    environment:
+      - VUE_APP_API_URL=http://localhost:8000
+      - VUE_APP_UPLOAD_URL=http://localhost:8000/api/upload
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules  # 避免覆盖容器内的 node_modules
+      - ./frontend/config.js:/usr/share/nginx/html/config.js:ro
+    networks:
+      - cashflow-network
+
+  # Celery 异步任务服务（可选，第一版可暂缓）
+  celery-worker:
+    build: ./backend
+    container_name: cashflow-celery-worker
+    restart: unless-stopped
+    depends_on:
+      - redis
+      - mysql
+    environment:
+      - DATABASE_URL=mysql+pymysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_DATABASE}
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/${REDIS_DB}
+    volumes:
+      - ./backend:/app
+      - ./uploads:/app/uploads
+    networks:
+      - cashflow-network
+    command: >
+        sh -c "celery -A app.worker.celery_app worker
+               --loglevel=info
+               --concurrency=2
+               --queues=excel_processing,statistics,default"
+    healthcheck:
+      test: ["CMD", "celery", "-A", "app.worker.celery_app", "inspect", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # 第一版可注释掉此服务，后续再启用
+
+networks:
+  cashflow-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
