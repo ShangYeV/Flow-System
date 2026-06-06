@@ -114,6 +114,7 @@ services:
       - redis
       - mysql
     environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
       - DATABASE_URL=mysql+pymysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_DATABASE}
       - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/${REDIS_DB}
     volumes:

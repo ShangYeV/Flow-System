@@ -1,4 +1,4 @@
-// src/utils/api.js
+﻿// src/utils/api.js
 import axios from 'axios'
 
 // 自动检测环境
@@ -68,7 +68,8 @@ export const uploadFile = async (file) => {
 
 // 通用请求函数
 export const fetchData = async (endpoint, params = {}) => {
-  return await apiClient.get(endpoint, { params })
+  const response = await apiClient.get(endpoint, { params })
+  return response.data
 }
 
 // 获取统计数据

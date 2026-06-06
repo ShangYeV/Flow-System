@@ -1,4 +1,4 @@
-<!-- frontend/src/view/Dashboard.vue -->
+﻿<!-- frontend/src/view/Dashboard.vue -->
 <template>
     <div class="dashboard-container">
         <!-- 页面标题 -->
@@ -309,9 +309,29 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { fetchStatistics, fetchTransactions, fetchChartData } from '@/utils/api'
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { fetchStatistics, fetchTransactions, fetchChartData, uploadFile } from '@/utils/api'
 import { ElMessage } from 'element-plus'
+import * as echarts from 'echarts'
+
+// 响应式状态
+const totalIncome = ref(0)
+const totalExpense = ref(0)
+const currentBalance = ref(0)
+const monthIncome = ref(0)
+const monthExpense = ref(0)
+const liquidAsset = ref(0)
+const transactionCount = ref(0)
+const recentTransactions = ref([])
+const chartMonthRange = ref(3)
+const startDate = ref('')
+const endDate = ref('')
+const statisticsDateRange = ref([])
+const showUploadDialog = ref(false)
+const selectedFile = ref(null)
+const uploading = ref(false)
+let trendChart = null
+let categoryChart = null
 
 const loadRealData = async () => {
     try {
@@ -497,7 +517,7 @@ const handleFileChange = (file) => {
     console.log('选中文件:', file.name)
 }
 
-const handleUpload = () => {
+const handleUpload = async () => {
     if (!selectedFile.value) {
         ElMessage.warning('请先选择文件')
         return
@@ -505,19 +525,47 @@ const handleUpload = () => {
 
     uploading.value = true
 
-    // 模拟上传过程
-    setTimeout(() => {
+    try {
+        // 1. 上传文件到后端
+        const uploadResponse = await uploadFile(selectedFile.value)
+        const { task_id } = uploadResponse.data
+
         ElMessage.success('文件上传成功，正在处理数据...')
+
+        // 2. 轮询任务状态
+        const checkStatus = async () => {
+            const resp = await fetch('/api/upload/tasks/' + task_id)
+            return resp.json()
+        }
+
+        let taskStatus
+        while (true) {
+            taskStatus = await checkStatus()
+            if (taskStatus.status === 'completed' || taskStatus.status === 'failed' || taskStatus.status === 'partial') {
+                break
+            }
+            await new Promise(resolve => setTimeout(resolve, 1000))
+        }
+
         uploading.value = false
         showUploadDialog.value = false
         selectedFile.value = null
 
-        // 模拟处理完成
-        setTimeout(() => {
-            ElMessage.success('数据导入完成！新增15条记录')
-            // 这里应该触发数据刷新
-        }, 1500)
-    }, 2000)
+        // 3. 显示实际导入结果
+        if (taskStatus.status === 'completed') {
+            ElMessage.success('数据导入完成！新增' + taskStatus.success_records + '条记录')
+        } else if (taskStatus.status === 'partial') {
+            ElMessage.warning('数据导入完成，成功' + taskStatus.success_records + '条，失败' + taskStatus.failed_records + '条')
+        } else {
+            ElMessage.error('数据导入失败：' + (taskStatus.errors?.[0] || '未知错误'))
+        }
+
+        // 4. 刷新仪表盘数据
+        await loadRealData()
+    } catch (error) {
+        uploading.value = false
+        ElMessage.error('上传失败：' + (error.message || '未知错误'))
+    }
 }
 
 const handleCloseUploadDialog = (done) => {
@@ -755,3 +803,5 @@ watch(chartMonthRange, () => {
     padding: 18px 20px;
 }
 </style>
+
+
