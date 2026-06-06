@@ -157,20 +157,21 @@
                     >
                         <el-table-column prop="date" label="日期" width="100">
                             <template #default="scope">
-                                {{ formatDate(scope.row.date) }}
+                                {{ formatDate(scope.row.transaction_date) }}
+                                <!-- {{ scope.row.date }} -->
                             </template>
                         </el-table-column>
                         <el-table-column prop="type" label="类型" width="80">
                             <template #default="scope">
                                 <el-tag
                                     :type="
-                                        scope.row.type === '收入'
+                                        scope.row.transaction_type === '收入'
                                             ? 'success'
                                             : 'danger'
                                     "
                                     size="small"
                                 >
-                                    {{ scope.row.type }}
+                                    {{ scope.row.transaction_type }}
                                 </el-tag>
                             </template>
                         </el-table-column>
@@ -192,13 +193,15 @@
                             <template #default="scope">
                                 <span
                                     :class="
-                                        scope.row.type === '收入'
+                                        scope.row.transaction_type === '收入'
                                             ? 'income-amount'
                                             : 'expense-amount'
                                     "
                                 >
                                     {{
-                                        scope.row.type === '收入' ? '+' : '-'
+                                        scope.row.transaction_type === '收入'
+                                            ? '+'
+                                            : '-'
                                     }}¥{{ formatCurrency(scope.row.amount) }}
                                 </span>
                             </template>
@@ -310,7 +313,12 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import { fetchStatistics, fetchTransactions, fetchChartData, uploadFile } from '@/utils/api'
+import {
+    fetchStatistics,
+    fetchTransactions,
+    fetchChartData,
+    uploadFile
+} from '@/utils/api'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 
@@ -374,7 +382,7 @@ const formatCurrency = (value) => {
 
 const formatDate = (dateString) => {
     const date = new Date(dateString)
-    return `${date.getMonth() + 1}/${date.getDate()}`
+    return `${date.getFullYear()}_${date.getMonth() + 1}_${date.getDate()}`
 }
 
 // 图表初始化
@@ -541,10 +549,14 @@ const handleUpload = async () => {
         let taskStatus
         while (true) {
             taskStatus = await checkStatus()
-            if (taskStatus.status === 'completed' || taskStatus.status === 'failed' || taskStatus.status === 'partial') {
+            if (
+                taskStatus.status === 'completed' ||
+                taskStatus.status === 'failed' ||
+                taskStatus.status === 'partial'
+            ) {
                 break
             }
-            await new Promise(resolve => setTimeout(resolve, 1000))
+            await new Promise((resolve) => setTimeout(resolve, 1000))
         }
 
         uploading.value = false
@@ -553,11 +565,21 @@ const handleUpload = async () => {
 
         // 3. 显示实际导入结果
         if (taskStatus.status === 'completed') {
-            ElMessage.success('数据导入完成！新增' + taskStatus.success_records + '条记录')
+            ElMessage.success(
+                '数据导入完成！新增' + taskStatus.success_records + '条记录'
+            )
         } else if (taskStatus.status === 'partial') {
-            ElMessage.warning('数据导入完成，成功' + taskStatus.success_records + '条，失败' + taskStatus.failed_records + '条')
+            ElMessage.warning(
+                '数据导入完成，成功' +
+                    taskStatus.success_records +
+                    '条，失败' +
+                    taskStatus.failed_records +
+                    '条'
+            )
         } else {
-            ElMessage.error('数据导入失败：' + (taskStatus.errors?.[0] || '未知错误'))
+            ElMessage.error(
+                '数据导入失败：' + (taskStatus.errors?.[0] || '未知错误')
+            )
         }
 
         // 4. 刷新仪表盘数据

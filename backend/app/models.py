@@ -1,9 +1,14 @@
 ﻿from sqlalchemy import Column, Integer, Numeric, String, Date, TIMESTAMP, CheckConstraint, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.sql import func
+from typing import Dict, Any
+from enum import Enum
 
 Base = declarative_base()
 
+class TransactionType(Enum):
+    INCOME = '收入'
+    EXPENSE = '支出'
 
 class CashFlow(Base):
     """流水记录表"""
@@ -23,4 +28,18 @@ class CashFlow(Base):
     created_at = Column(TIMESTAMP, server_default=func.now(), comment="创建时间")
 
     def __repr__(self):
-        return f"<CashFlow(id={self.id}, date={self.transaction_date}, amount={self.amount}, type={self.transaction_type})>"
+        return f"<CashFlow(id={self.id}, transaction_date={self.transaction_date}, amount={self.amount}, transaction_type={self.transaction_type})>"
+    
+def createCashFlow(data:Dict[str, Any])->CashFlow:
+    flow = CashFlow()
+    valid_fields = ['transaction_date', 'amount', 'transaction_type', 
+                    'category', 'description', 'counterparty', 'import_batch']
+    
+    for key, value in data.items():
+        if key in valid_fields:
+            if key == 'transaction_type' and isinstance(value, TransactionType):
+                setattr(flow, key, value.value)
+            else:
+                setattr(flow, key, value)
+                
+    return flow

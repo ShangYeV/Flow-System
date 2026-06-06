@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 import colorlog
 from typing import Optional
 
@@ -6,7 +6,7 @@ from typing import Optional
 _configured_loggers = set()
 
 
-def getLogger(name: Optional[str] = None, level: Optional[int] = logging.INFO) -> logging.Logger:
+def getLogger(name: Optional[str] = None, level: Optional[int] = logging.DEBUG) -> logging.Logger:
     """
     获取带颜色输出的日志记录器
 
@@ -28,6 +28,8 @@ def getLogger(name: Optional[str] = None, level: Optional[int] = logging.INFO) -
 
     # 避免重复添加handler
     if not log.handlers:
+        # 阻止向父日志器传播，防止重复打印
+        log.propagate = False
         handler = colorlog.StreamHandler()
         formatter = colorlog.ColoredFormatter(
             '%(log_color)s%(asctime)s [%(name)s - %(lineno)s] [%(levelname)-7s] %(message)s',
@@ -53,3 +55,4 @@ def getLogger(name: Optional[str] = None, level: Optional[int] = logging.INFO) -
 
 # 创建默认的根日志记录器
 root_logger = getLogger()
+

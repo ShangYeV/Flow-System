@@ -86,6 +86,9 @@ async def get_transactions(
         # 查询总数
         total = crud.count_transactions(db, filters=filters)
 
+        logger.info(total)
+        logger.info(transactions)
+
         return TransactionListResponse(
             transactions=[TransactionResponse.from_orm(
                 t) for t in transactions],

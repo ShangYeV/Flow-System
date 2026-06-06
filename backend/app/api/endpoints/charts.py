@@ -30,6 +30,9 @@ async def get_chart_trend_data(
     获取趋势图表数据
     可以按天、周、月分组
     """
+    logger.info(start_date)
+    logger.info(end_date)
+    logger.info(group_by)
     try:
         # 设置默认日期范围
         if not end_date:
@@ -40,7 +43,7 @@ async def get_chart_trend_data(
             elif group_by == "week":
                 start_date = end_date - timedelta(weeks=12)
             else:  # month
-                start_date = end_date - timedelta(days=365)
+                start_date = end_date - timedelta(days=365*3)
 
         # 根据分组方式构建查询
         if group_by == "day":
@@ -74,7 +77,7 @@ async def get_chart_trend_data(
                 CashFlow.transaction_type == TransactionType.INCOME
             )
         ).group_by(
-            date_expr
+            date_expr, date_label
         ).order_by(
             date_expr
         )
@@ -91,7 +94,7 @@ async def get_chart_trend_data(
                 CashFlow.transaction_type == TransactionType.EXPENSE
             )
         ).group_by(
-            date_expr
+            date_expr, date_label
         ).order_by(
             date_expr
         )
@@ -129,6 +132,13 @@ async def get_chart_trend_data(
                 item = next(
                     (item for item in expense_data if item.period == period), None)
             period_labels.append(item.period_label if item else period)
+
+        logger.info(period_labels)
+        logger.info(income_series)
+        logger.info(expense_series)
+        logger.info(start_date)
+        logger.info(end_date)
+        logger.info(group_by)
 
         return {
             "period_labels": period_labels,
