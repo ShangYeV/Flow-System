@@ -22,27 +22,14 @@ router = APIRouter()
 
 @router.get("", response_model=StatisticsResponse)
 async def get_statistics(
-    db: Session = Depends(get_db),
-    start_date: Optional[date] = Query(
-        None, description="开始日期 (格式: YYYY-MM-DD)"),
-    end_date: Optional[date] = Query(
-        None, description="结束日期 (格式: YYYY-MM-DD)"),
-    user_id: Optional[int] = Query(None, description="用户ID (预留字段，支持多用户)")
+    db: Session = Depends(get_db)
 ):
     """
     获取现金流统计概览
-
-    可以按日期范围筛选，如果不提供日期范围，默认返回最近30天的数据
     """
-    logger.info(start_date)
-    logger.info(end_date)
-    logger.info(user_id)
     try:
-        # 设置默认日期范围（最近30天）
-        if not end_date:
-            end_date = date.today()
-        if not start_date:
-            start_date = end_date - timedelta(days=356)
+        end_date = date.today()
+        start_date = end_date - timedelta(days=356 * 100)
 
         # 确保开始日期不晚于结束日期
         if start_date > end_date:
@@ -72,9 +59,8 @@ async def get_statistics(
         current_balance = total_income - total_expense
 
         # 计算本月数据
-        today = date.today()
-        month_start = today.replace(day=1)
-        month_end = today
+        month_start = end_date.replace(day=1)
+        month_end = end_date
 
         month_income_result = db.query(func.sum(CashFlow.amount)).filter(
             CashFlow.transaction_date >= month_start,

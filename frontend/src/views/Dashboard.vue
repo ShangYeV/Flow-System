@@ -9,7 +9,7 @@
         <!-- 统计卡片区域 -->
         <div class="stats-cards">
             <el-row :gutter="20">
-                <el-col :span="8">
+                <el-col :span="6">
                     <el-card shadow="hover" class="stat-card income-card">
                         <div class="card-content">
                             <div class="card-icon">
@@ -26,7 +26,7 @@
                     </el-card>
                 </el-col>
 
-                <el-col :span="8">
+                <el-col :span="6">
                     <el-card shadow="hover" class="stat-card expense-card">
                         <div class="card-content">
                             <div class="card-icon">
@@ -43,7 +43,7 @@
                     </el-card>
                 </el-col>
 
-                <el-col :span="8">
+                <el-col :span="6">
                     <el-card shadow="hover" class="stat-card balance-card">
                         <div class="card-content">
                             <div class="card-icon">
@@ -59,12 +59,28 @@
                         </div>
                     </el-card>
                 </el-col>
+
+                <el-col :span="6">
+                    <el-card shadow="hover" class="stat-card balance-card">
+                        <div class="card-content">
+                            <div class="card-icon">
+                                <i class="el-icon-wallet"></i>
+                            </div>
+                            <div class="card-info">
+                                <div class="card-title">投资</div>
+                                <div class="card-value">
+                                    ¥ {{ formatCurrency(investment) }}
+                                </div>
+                            </div>
+                        </div>
+                    </el-card>
+                </el-col>
             </el-row>
         </div>
 
         <div class="state-cards">
             <el-row :gutter="20">
-                <el-col :span="8">
+                <el-col :span="6">
                     <el-card shadow="hover" class="stat-card income-card">
                         <div class="card-content">
                             <div class="card-icon">
@@ -80,7 +96,7 @@
                     </el-card>
                 </el-col>
 
-                <el-col :span="8">
+                <el-col :span="6">
                     <el-card shadow="hover" class="stat-card expense-card">
                         <div class="card-content">
                             <div class="card-icon">
@@ -96,7 +112,7 @@
                     </el-card>
                 </el-col>
 
-                <el-col :span="8">
+                <el-col :span="6">
                     <el-card shadow="hover" class="stat-card balance-card">
                         <div class="card-content">
                             <div class="card-icon">
@@ -329,9 +345,11 @@ const currentBalance = ref(0)
 const monthIncome = ref(0)
 const monthExpense = ref(0)
 const liquidAsset = ref(0)
+const investment = ref(0)
+
 const transactionCount = ref(0)
 const recentTransactions = ref([])
-const chartMonthRange = ref(3)
+const chartMonthRange = ref('3')
 const startDate = ref('')
 const endDate = ref('')
 const statisticsDateRange = ref([])
@@ -382,62 +400,7 @@ const formatCurrency = (value) => {
 
 const formatDate = (dateString) => {
     const date = new Date(dateString)
-    return `${date.getFullYear()}_${date.getMonth() + 1}_${date.getDate()}`
-}
-
-// 图表初始化
-const initTrendChart = () => {
-    const chartDom = document.getElementById('trend-chart')
-    if (!chartDom) return
-
-    trendChart = echarts.init(chartDom)
-
-    const option = {
-        tooltip: {
-            trigger: 'axis',
-            formatter: '{b}<br/>{a0}: ¥{c0}<br/>{a1}: ¥{c1}'
-        },
-        legend: {
-            data: ['收入', '支出']
-        },
-        grid: {
-            left: '3%',
-            right: '4%',
-            bottom: '3%',
-            containLabel: true
-        },
-        xAxis: {
-            type: 'category',
-            boundaryGap: false,
-            data: ['10月', '11月', '12月', '1月', '2月', '3月']
-        },
-        yAxis: {
-            type: 'value',
-            axisLabel: {
-                formatter: '¥{value}'
-            }
-        },
-        series: [
-            {
-                name: '收入',
-                type: 'line',
-                smooth: true,
-                data: [12000, 15000, 18000, 22000, 19000, 24000],
-                itemStyle: { color: '#67C23A' },
-                lineStyle: { color: '#67C23A' }
-            },
-            {
-                name: '支出',
-                type: 'line',
-                smooth: true,
-                data: [8000, 9500, 12000, 15000, 11000, 13000],
-                itemStyle: { color: '#F56C6C' },
-                lineStyle: { color: '#F56C6C' }
-            }
-        ]
-    }
-
-    trendChart.setOption(option)
+    return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`
 }
 
 // 更新图表
@@ -502,85 +465,6 @@ const updateTrendChart = (data) => {
     }
 
     trendChart.setOption(option)
-}
-
-const initCategoryChart = () => {
-    const chartDom = document.getElementById('category-chart')
-    if (!chartDom) return
-
-    categoryChart = echarts.init(chartDom)
-
-    const option = {
-        tooltip: {
-            trigger: 'item',
-            formatter: '{a} <br/>{b}: ¥{c} ({d}%)'
-        },
-        legend: {
-            orient: 'vertical',
-            right: 10,
-            top: 'center',
-            data: [
-                '餐饮',
-                '住房',
-                '交通',
-                '衣物',
-                '医疗',
-                '计算机',
-                '娱乐',
-                '其他'
-            ]
-        },
-        series: [
-            {
-                name: '支出类别',
-                type: 'pie',
-                radius: ['40%', '70%'],
-                center: ['35%', '50%'],
-                avoidLabelOverlap: false,
-                itemStyle: {
-                    borderRadius: 10,
-                    borderColor: '#fff',
-                    borderWidth: 2
-                },
-                label: {
-                    show: false,
-                    position: 'center'
-                },
-                emphasis: {
-                    label: {
-                        show: true,
-                        fontSize: '16',
-                        fontWeight: 'bold'
-                    }
-                },
-                labelLine: {
-                    show: false
-                },
-                data: [
-                    { value: 3500, name: '餐饮' },
-                    { value: 6000, name: '住房' },
-                    { value: 1500, name: '交通' },
-                    { value: 1500, name: '衣物' },
-                    { value: 1500, name: '医疗' },
-                    { value: 1500, name: '计算机' },
-                    { value: 1200, name: '娱乐' },
-                    { value: 2500, name: '其他' }
-                ],
-                color: [
-                    '#5470c6',
-                    '#91cc75',
-                    '#fac858',
-                    '#ee6666',
-                    '#73c0de',
-                    '#3ba272',
-                    '#FFA07A',
-                    '#FFFFE0'
-                ]
-            }
-        ]
-    }
-
-    categoryChart.setOption(option)
 }
 
 const updateCategoryChart = (data) => {
@@ -759,12 +643,6 @@ const viewAllTransactions = () => {
 onMounted(() => {
     loadRealData()
 
-    // 初始化图表
-    setTimeout(() => {
-        initTrendChart()
-        initCategoryChart()
-    }, 100)
-
     // 监听窗口大小变化，重新渲染图表
     window.addEventListener('resize', () => {
         if (trendChart) trendChart.resize()
@@ -788,10 +666,14 @@ onBeforeUnmount(() => {
 })
 
 // 监听筛选条件变化
-watch(chartMonthRange, () => {
+watch(chartMonthRange, async () => {
     if (trendChart) {
         // 这里应该根据筛选条件重新加载数据
         console.log('图表时间范围变化:', chartMonthRange.value)
+        const trendData = await fetchChartData('trend', {
+            months: chartMonthRange.value
+        })
+        updateTrendChart(trendData)
     }
 })
 </script>
@@ -969,5 +851,6 @@ watch(chartMonthRange, () => {
     padding: 18px 20px;
 }
 </style>
+
 
 

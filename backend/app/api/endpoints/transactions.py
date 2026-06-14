@@ -29,18 +29,7 @@ router = APIRouter()
 @router.get("", response_model=TransactionListResponse)
 async def get_transactions(
     db: Session = Depends(get_db),
-    skip: int = Query(0, description="跳过记录数（用于分页）"),
-    limit: int = Query(100, description="返回记录数（用于分页）", le=1000),
-    start_date: Optional[date] = Query(None, description="开始日期"),
-    end_date: Optional[date] = Query(None, description="结束日期"),
-    transaction_type: Optional[TransactionType] = Query(
-        None, description="交易类型"),
-    category: Optional[str] = Query(None, description="类别"),
-    counterparty: Optional[str] = Query(None, description="对方/商家"),
-    amount_min: Optional[float] = Query(None, description="最小金额"),
-    amount_max: Optional[float] = Query(None, description="最大金额"),
-    sort_by: str = Query("date", description="排序字段: date, amount, category"),
-    sort_order: str = Query("desc", description="排序顺序: asc, desc")
+    limit: int = Query(100, description="返回记录数（用于分页）", le=1000)
 ):
     """
     获取交易记录列表
@@ -49,38 +38,21 @@ async def get_transactions(
     try:
         # 构建查询过滤器
         filters = []
-        
-        if start_date:
-            filters.append(CashFlow.transaction_date >= start_date)
-        if end_date:
-            filters.append(CashFlow.transaction_date <= end_date)
-        if transaction_type:
-            filters.append(CashFlow.transaction_type == transaction_type)
-        if category:
-            filters.append(CashFlow.category == category)
-        if counterparty:
-            filters.append(CashFlow.counterparty.like(f"%{counterparty}%"))
-        if amount_min is not None:
-            filters.append(CashFlow.amount >= amount_min)
-        if amount_max is not None:
-            filters.append(CashFlow.amount <= amount_max)
 
         # 构建排序
         sort_column = {
             "date": CashFlow.transaction_date,
             "amount": CashFlow.amount,
             "category": CashFlow.category
-        }.get(sort_by, CashFlow.transaction_date)
-
-        sort_func = desc if sort_order.lower() == "desc" else asc
+        }.get("date", CashFlow.transaction_date)
 
         # 查询交易记录
         transactions = crud.get_transactions(
             db,
             filters=filters,
-            skip=skip,
+            skip=0,
             limit=limit,
-            order_by=sort_func(sort_column)
+            order_by=desc(sort_column)
         )
 
         # 查询总数
@@ -92,9 +64,7 @@ async def get_transactions(
         return TransactionListResponse(
             transactions=[TransactionResponse.from_orm(
                 t) for t in transactions],
-            total=total,
-            skip=skip,
-            limit=limit
+            total=total
         )
 
     except Exception as e:

@@ -3,6 +3,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.sql import func
 from typing import Dict, Any
 from enum import Enum
+from datetime import date
 
 Base = declarative_base()
 
@@ -35,6 +36,7 @@ def createCashFlow(data:Dict[str, Any])->CashFlow:
     valid_fields = ['transaction_date', 'amount', 'transaction_type', 
                     'category', 'description', 'counterparty', 'import_batch']
     
+    setattr(flow, 'import_batch', date.today())
     for key, value in data.items():
         if key in valid_fields:
             if key == 'transaction_type' and isinstance(value, TransactionType):

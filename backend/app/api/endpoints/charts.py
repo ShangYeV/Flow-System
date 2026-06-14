@@ -22,48 +22,26 @@ router = APIRouter()
 @router.get("/trend")
 async def get_chart_trend_data(
     db: Session = Depends(get_db),
-    start_date: Optional[date] = Query(None, description="开始日期"),
-    end_date: Optional[date] = Query(None, description="结束日期"),
-    group_by: str = Query("month", description="分组方式: day, week, month")
+    months: str = Query('3', description="月范围: 3, 6, 12")
+    #   = Query(3, description="月范围: 3, 6, 12")
 ):
     """
     获取趋势图表数据
-    可以按天、周、月分组
+    按 3/6/12 月区分
     """
-    logger.info(start_date)
-    logger.info(end_date)
-    logger.info(group_by)
+    logger.info(months)
     try:
         # 设置默认日期范围
-        if not end_date:
-            end_date = date.today()
-        if not start_date:
-            if group_by == "day":
-                start_date = end_date - timedelta(days=30)
-            elif group_by == "week":
-                start_date = end_date - timedelta(weeks=12)
-            else:  # month
-                start_date = end_date - timedelta(days=365*2)
+        end_date = date.today()
+        start_date = end_date - timedelta(days=30 * int(months))
+            
 
-        # 根据分组方式构建查询
-        if group_by == "day":
-            # 按天分组
-            date_expr = func.date_format(CashFlow.transaction_date, "%Y-%m-%d")
-            date_label = func.date_format(CashFlow.transaction_date, "%m/%d")
-        elif group_by == "week":
-            # 按周分组
-            date_expr = func.date_format(CashFlow.transaction_date, "%Y-%U")
-            date_label = func.concat(
-                func.year(CashFlow.transaction_date), "年 第",
-                func.week(CashFlow.transaction_date, 1), "周"
-            )
-        else:  # month
-            # 按月分组
-            date_expr = func.date_format(CashFlow.transaction_date, "%Y-%m")
-            date_label = func.concat(
-                func.year(CashFlow.transaction_date), "年",
-                func.month(CashFlow.transaction_date), "月"
-            )
+        # 按月分组
+        date_expr = func.date_format(CashFlow.transaction_date, "%Y-%m")
+        date_label = func.concat(
+            func.year(CashFlow.transaction_date), "年",
+            func.month(CashFlow.transaction_date), "月"
+        )
 
         # 查询收入数据
         income_query = db.query(
@@ -136,17 +114,10 @@ async def get_chart_trend_data(
         logger.info(period_labels)
         logger.info(income_series)
         logger.info(expense_series)
-        logger.info(start_date)
-        logger.info(end_date)
-        logger.info(group_by)
-
         return {
             "period_labels": period_labels,  # 时间标签数组
             "income_series": income_series,  # 收入数据数组
-            "expense_series": expense_series,# 支出数据数组
-            "start_date": start_date,
-            "end_date": end_date,
-            "group_by": group_by
+            "expense_series": expense_series # 支出数据数组
         }
 
     except Exception as e:
@@ -160,8 +131,7 @@ async def get_chart_category_data(
     start_date: Optional[date] = Query(None, description="开始日期"),
     end_date: Optional[date] = Query(None, description="结束日期"),
     transaction_type: TransactionType = Query(
-        TransactionType.EXPENSE, description="交易类型"),
-    limit: int = Query(10, description="返回类别数量", le=20)
+        TransactionType.EXPENSE, description="交易类型")
 ):
     """
     获取分类图表数据（用于饼图/柱状图）
@@ -169,13 +139,12 @@ async def get_chart_category_data(
     logger.info(start_date)
     logger.info(end_date)
     logger.info(transaction_type)
-    logger.info(limit)
     try:
         # 设置默认日期范围
         if not end_date:
             end_date = date.today()
         if not start_date:
-            start_date = end_date - timedelta(days=365*2)
+            start_date = end_date - timedelta(days=30)
 
         # 按类别分组统计
         category_data = db.query(
@@ -192,7 +161,7 @@ async def get_chart_category_data(
             CashFlow.category
         ).order_by(
             func.sum(CashFlow.amount).desc()
-        ).limit(limit).all()
+        ).all()
 
         # 转换为前端图表需要的格式
         categories = []

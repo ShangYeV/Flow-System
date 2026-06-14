@@ -133,7 +133,7 @@ class TransactionCRUD:
             raise
 
     @staticmethod
-    def create_cashflow(db: Session, cashflow_in: Union[Dict[str, Any], BaseModel]) -> CashFlow:
+    def create_cashflow(db: Session, cashflow_in: Dict[str, Any]) -> CashFlow:
         """
         创建新的现金流记录
 
@@ -145,14 +145,8 @@ class TransactionCRUD:
             CashFlow: 创建的交易记录对象
         """
         try:
-            # 转换Pydantic模型为字典（如果传入的是模型）预留 正常上传数据是 DICT
-            if isinstance(cashflow_in, BaseModel):
-                cashflow_data = cashflow_in.model_dump(exclude_unset=True)
-                db_cashflow = CashFlow(**cashflow_data)
-            else:
-                db_cashflow = createCashFlow(cashflow_in.copy())
-
-            # 创建数据库对象
+            logger.info(cashflow_in)
+            db_cashflow = createCashFlow(cashflow_in.copy())
 
             # 添加到数据库
             db.add(db_cashflow)
@@ -164,7 +158,7 @@ class TransactionCRUD:
             return db_cashflow
         except Exception as e:
             db.rollback()
-            logger.error(f"创建交易记录失败: {cashflow_data}, 错误: {str(e)}")
+            logger.error(f"创建交易记录失败: {cashflow_in}, 错误: {str(e)}")
             raise
 
     @staticmethod

@@ -28,33 +28,12 @@ class ExcelParser:
         '渠道': 'channel',
     }
 
-    # 渠道类型映射到分类
-    CHANNEL_CATEGORY_MAPPING = {
-        'IW': '线上消费',  # 网上支付
-        'ET': '工资收入',  # 代发工资
-        '中国银联': '银行卡交易',
-        '汇入': '转账收入',
-        '转出': '转账支出',
-        '利息': '利息收入',
-        '移动前台系统（丰收互联）': '银行转账',
-        '线上充值': '充值',
-        '线上退款': '退款',
-        '线上投资': '投资',
-    }
-
     # 从摘要/用途推断分类的关键词
     CATEGORY_KEYWORDS = {
-        '餐饮': ['吃饭', '外卖', '面馆', '拉面', '贡茶', '奶茶', '咖啡', '餐厅', '美食', '餐饮', '肯德基', '麦当劳', '火锅', '烧烤'],
-        '购物': ['购物', '淘宝', '天猫', '京东', '商城', '商品', '购买', '消费', '商户', '旗舰店', '超市', '便利店'],
-        '交通': ['交通', '打车', '公交', '地铁', '出行', '车费', '高德', '哈啰', '停车', '停车场', '单车'],
-        '通信': ['联通', '移动', '电信', '话费', '套餐', '充值'],
-        '医疗': ['医院', '医疗', '药品', '药店', '诊所', '健康'],
-        '娱乐': ['娱乐', '游戏', '腾讯', '网易', '电影', '音乐', '视频', '会员', '订阅', '直播'],
-        '住房': ['房租', '房贷', '物业', '水电', '燃气', '住房'],
         '工资': ['工资', '薪资', '薪金', '薪水', '发薪', '奖金'],
-        '转账': ['转账', '转入', '转出', '汇款', '收款', '付款'],
-        '投资': ['理财', '基金', '股票', '投资', '证券', '保险'],
-        '教育': ['教育', '培训', '学习', '课程', '学费', '教材'],
+        '投资': ['俞亚珍'],
+        '交通': ['交通', '打车', '公交', '地铁', '出行', '车费', '高德', '哈啰', '停车', '停车场', '单车', '告诉'],
+        '餐饮': ['吃饭', '外卖', '面馆', '拉面', '贡茶', '奶茶', '咖啡', '餐厅', '美食', '餐饮', '肯德基', '麦当劳', '火锅', '烧烤', '杭州诚鸿医院'],
     }
 
     @staticmethod
@@ -217,19 +196,11 @@ class ExcelParser:
             # 5. 构建结果
             result = {
                 'transaction_date': transaction_date,
-                'transaction_type': transaction_type,
                 'amount': round(amount, 2),  # 保留两位小数
+                'transaction_type': transaction_type,
                 'category': category,
-                'counterparty': counterparty,
                 'description': ExcelParser._build_description(row),
-
-                # 额外信息
-                'branch': str(row.get('branch', '')).strip(),
-                'branch_name': str(row.get('branch_name', '')).strip(),
-                'counterparty_account': str(row.get('counterparty_account', '')).strip(),
-                'channel': str(row.get('channel', '')).strip(),
-                'purpose': str(row.get('purpose', '')).strip(),
-                'balance': float(row.get('balance', 0) or 0),
+                'counterparty': counterparty,
             }
 
             # 6. 添加导入批次号
@@ -243,40 +214,22 @@ class ExcelParser:
             raise
 
     @staticmethod
-    def _parse_date(date_val) -> Optional[date]:
+    def _parse_date(date_day) -> Optional[date]:
         """解析日期"""
-        if pd.isna(date_val) or date_val == '':
+        if pd.isna(date_day) or date_day == '':
             return None
-
+        
         try:
-            if isinstance(date_val, date):
-                return date_val
-            elif isinstance(date_val, datetime):
-                return date_val.date()
-            elif isinstance(date_val, str):
-                # 尝试多种格式
-                for fmt in ['%Y-%m-%d', '%Y/%m/%d', '%Y年%m月%d日']:
-                    try:
-                        return datetime.strptime(date_val.strip(), fmt).date()
-                    except ValueError:
-                        continue
-
-                # 尝试pandas解析
-                parsed = pd.to_datetime(date_val, errors='coerce')
-                if pd.notna(parsed):
-                    return parsed.date()
+            if isinstance(date_day, str):
+                return datetime.strptime(date_day.strip(), '%Y-%m-%d').date()
         except Exception as e:
-            logger.debug(f"日期解析失败: {date_val}, 错误: {e}")
+            logger.debug(f"日期解析失败: {date_day}, 错误: {e}")
 
         return None
 
     @staticmethod
     def _infer_category(row: pd.Series, transaction_type: TransactionType) -> str:
         """推断分类"""
-        # 1. 从渠道推断
-        channel = str(row.get('channel', '')).strip()
-        if channel in ExcelParser.CHANNEL_CATEGORY_MAPPING:
-            return ExcelParser.CHANNEL_CATEGORY_MAPPING[channel]
 
         # 2. 从摘要/用途关键词推断
         description = str(row.get('description', '')).lower()
